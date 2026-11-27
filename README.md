@@ -8,6 +8,7 @@ went wrong. If ComfyUI is not already running at `http://127.0.0.1:8188`, the to
 |---|---|---|
 | `comfy-image.mjs` | Text to image, optionally with a transparent background (`--transparent`) | Z-Image Turbo (+ BiRefNet) |
 | `comfy-icon.mjs` | `comfy-image.mjs` forced to a square with a **transparent background** | Z-Image Turbo + BiRefNet |
+| `comfy-cutout.mjs` | Remove the background from an existing image, giving an RGBA PNG | BiRefNet |
 | `comfy-edit.mjs` | Edit from one or more reference images | FLUX.2 Klein |
 | `comfy-music.mjs` | Text (plus optional lyrics) to music | ACE-Step 1.5 turbo |
 | `comfy-3d.mjs` | Image to a textured, game-ready GLB | Pixal3D or TRELLIS.2 |
@@ -86,6 +87,10 @@ works best when the prompt puts one subject on a plain, contrasting background.
 `comfy-icon.mjs` runs `comfy-image.mjs` with `--transparent` and a square size (`--size`, default
 768). It adds nothing to the prompt, so write it like any other image prompt. Every other option
 is passed through to `comfy-image.mjs`.
+
+`comfy-cutout.mjs --image pose.png --out pose-cutout.png` does the same background removal on an
+image that already exists, such as a `comfy-edit.mjs` result. It takes its nodes from
+`comfy-zimage.json`, so it cuts out exactly as `--transparent` does.
 
 ## 3D models: keep textures small
 
