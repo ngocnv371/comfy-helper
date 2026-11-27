@@ -82,7 +82,9 @@ them in with `--prompt -`.
 ## Transparent backgrounds and icons
 
 `comfy-image.mjs --transparent` cuts the background out with BiRefNet and writes an RGBA PNG. It
-works best when the prompt puts one subject on a plain, contrasting background.
+works best when the prompt puts one subject on a plain, contrasting background. The same run
+also saves the image before the cutout, background and all, next to it as `<name>.uncut.png`
+(or wherever `--uncut` says), and the JSON result names it in `uncut`.
 
 `comfy-icon.mjs` runs `comfy-image.mjs` with `--transparent` and a square size (`--size`, default
 768). It adds nothing to the prompt, so write it like any other image prompt. Every other option

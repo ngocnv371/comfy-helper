@@ -7,7 +7,8 @@
  * The workflow is comfy-zimage.json beside this script: __PROMPT__ is replaced with the prompt,
  * and the latent size / seed / steps / negative prompt are overridden when asked. With
  * --transparent the image goes through the workflow's BiRefNet background removal and is saved
- * as an RGBA PNG; otherwise that branch is dropped.
+ * as an RGBA PNG, and the image before the cutout is saved too (--uncut); otherwise that branch
+ * is dropped.
  *
  * A 1920x1080 render normally finishes in under 60s; the render timeout scales from that with the
  * pixel count, and is doubled for the first render after a launch (models load then).
@@ -43,6 +44,7 @@ import {
   runCli,
   setTransparency,
   timestampedPng,
+  UNCUT_NODE,
 } from './comfy-common.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -71,7 +73,10 @@ Options:
                       next to this script.
   --transparent       Remove the background (BiRefNet) and write an RGBA PNG with a transparent
                       background. Works best when the prompt puts one subject on a plain,
-                      contrasting background.
+                      contrasting background. The image before the cutout, with its background,
+                      is saved as well (see --uncut).
+  --uncut <path>      With --transparent: where to write the image before the cutout. Default
+                      the --out path with ".uncut.png" in place of ".png".
   --width <px>        Image width.  Default 1024. Multiples of 16 work best.
   --height <px>       Image height. Default 1024.
   --seed <n>          Fixed seed for a reproducible image. Default random.
@@ -99,6 +104,7 @@ Output (stdout, one JSON line):
   success: {"ok":true,"path":"<absolute png path>","width":1024,"height":1024,"seed":123,
             "transparent":false,"prompt":"...","promptId":"...","seconds":12.3,"launched":false,
             "attempts":1}
+           with --transparent also "uncut":"<absolute png path of the image before the cutout>"
   failure: {"ok":false,"error":"<message>","code":<exit code>}
 
 Exit codes: 0 ok, 1 render failed, 2 bad arguments, 3 ComfyUI unreachable.
@@ -116,6 +122,7 @@ function parseCli() {
         'prompt-file': { type: 'string' },
         out: { type: 'string' },
         transparent: { type: 'boolean', default: false },
+        uncut: { type: 'string' },
         width: { type: 'string', default: '1024' },
         height: { type: 'string', default: '1024' },
         seed: { type: 'string' },
@@ -157,6 +164,8 @@ async function main() {
   const outPath = values.out ? resolve(values.out) : timestampedPng(DEFAULT_OUTPUT_DIR, 'comfy-image')
 
   const transparent = values.transparent
+  if (values.uncut && !transparent) throw new CliError('--uncut only applies with --transparent', EXIT.usage)
+  const uncutPath = transparent ? (values.uncut ? resolve(values.uncut) : outPath.replace(/(\.png)?$/i, '.uncut.png')) : null
   const workflow = setTransparency(
     applyOverrides(applyTokens(JSON.parse(readFileSync(workflowPath, 'utf8')), { [PROMPT_TOKEN]: prompt }), {
       width,
@@ -166,15 +175,18 @@ async function main() {
       negative: values.negative ?? null,
     }),
     transparent,
+    { keepUncut: transparent },
   )
 
-  const result = await render(session, {
+  const { extra, ...result } = await render(session, {
     prepare: async () => workflow,
     timeoutFor,
     describe: `${width}x${height}, seed ${seed}${transparent ? ', transparent' : ''}`,
     outPath,
+    extraOutputs: transparent ? { [UNCUT_NODE]: uncutPath } : {},
   })
-  finish({ ok: true, path: result.path, width, height, seed, transparent, prompt, ...result, ...(warning && { warning }) }, EXIT.ok)
+  const uncut = extra?.[UNCUT_NODE]
+  finish({ ok: true, path: result.path, width, height, seed, transparent, prompt, ...result, ...(uncut && { uncut }), ...(warning && { warning }) }, EXIT.ok)
 }
 
 runCli(main)

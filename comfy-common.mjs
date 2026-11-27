@@ -197,8 +197,12 @@ const IMAGE_OUTPUT_NODE = /^(Save|Preview)Image$/
  * Chooses between the plain image and its background-removed version. Every image output node
  * is pointed at the JoinImageWithAlpha node (transparent) or at the VAEDecode node (opaque), and
  * nodes no output depends on are dropped, so an opaque render never loads the cutout model.
+ * With `keepUncut` a transparent render also saves the image before its cutout, from an extra
+ * SaveImage node with the id UNCUT_NODE (pass it to render() in `extraOutputs`).
  */
-export function setTransparency(workflow, transparent) {
+export const UNCUT_NODE = 'uncut'
+
+export function setTransparency(workflow, transparent, { keepUncut = false } = {}) {
   const find = (classType) => Object.keys(workflow).find((id) => workflow[id]?.class_type === classType)
   const source = transparent ? find('JoinImageWithAlpha') : find('VAEDecode')
   if (!source) {
@@ -208,6 +212,10 @@ export function setTransparency(workflow, transparent) {
   const outputs = Object.keys(workflow).filter((id) => IMAGE_OUTPUT_NODE.test(workflow[id]?.class_type ?? ''))
   if (!outputs.length) throw new CliError('workflow has no SaveImage/PreviewImage node', EXIT.usage)
   for (const id of outputs) workflow[id].inputs.images = [source, 0]
+  if (transparent && keepUncut) {
+    workflow[UNCUT_NODE] = { class_type: 'SaveImage', inputs: { filename_prefix: 'ComfyUI-uncut', images: [find('VAEDecode'), 0] } }
+    outputs.push(UNCUT_NODE)
+  }
 
   const needed = new Set()
   const visit = (id) => {
@@ -343,9 +351,10 @@ export class ComfyClient {
   }
 }
 
-/** The first file a workflow saved under `key` ("images", "audio", ...). */
-function firstOutput(outputs, key) {
-  for (const output of Object.values(outputs)) {
+/** The first file a workflow saved under `key` ("images", "audio", ...), skipping the nodes in `skip`. */
+function firstOutput(outputs, key, skip = []) {
+  for (const [node, output] of Object.entries(outputs)) {
+    if (skip.includes(node)) continue
     if (Array.isArray(output?.[key]) && output[key].length) return output[key][0]
   }
   return null
@@ -541,12 +550,20 @@ export async function connect(values) {
  * OOM) under memory pressure; it is relaunched / told to free VRAM and the render retried.
  * `prepare` runs after ComfyUI is up and before each queue (e.g. to upload input images) and
  * returns the workflow; `timeoutFor(launchedNow)` gives the render budget for that attempt.
+ * `extraOutputs` maps output node ids to paths for further files from the same run (each of the
+ * same kind as `output`); the main file comes from the first other output node. The result's
+ * `extra` maps those node ids to the paths written.
  */
-export async function render({ client, launchOptions, retries }, { prepare, timeoutFor, describe, outPath, output = PNG_OUTPUT }) {
+export async function render(
+  { client, launchOptions, retries },
+  { prepare, timeoutFor, describe, outPath, output = PNG_OUTPUT, extraOutputs = {} },
+) {
   let launched = false
   let attempts = 0
   let promptId
   let file
+  let outputs
+  const extraNodes = Object.keys(extraOutputs)
   const startedAt = Date.now()
 
   for (;;) {
@@ -557,7 +574,8 @@ export async function render({ client, launchOptions, retries }, { prepare, time
       const workflow = await prepare(client)
       promptId = await client.queuePrompt(workflow)
       log(`queued ${promptId} (${describe})${attempts > 1 ? ` — attempt ${attempts}` : ''}`)
-      file = firstOutput(await client.waitForOutputs(promptId, timeoutFor(launchedNow)), output.key)
+      outputs = await client.waitForOutputs(promptId, timeoutFor(launchedNow))
+      file = firstOutput(outputs, output.key, extraNodes)
       break
     } catch (error) {
       if (!(error instanceof RetryableError) || attempts > retries) throw error
@@ -572,7 +590,19 @@ export async function render({ client, launchOptions, retries }, { prepare, time
   if (!output.isValid(bytes)) throw new CliError(`${file.filename} is not ${output.format} — not saved`, EXIT.failed)
   mkdirSync(dirname(outPath), { recursive: true })
   writeFileSync(outPath, bytes)
+
+  const extra = {}
+  for (const [node, path] of Object.entries(extraOutputs)) {
+    const extraFile = outputs[node]?.[output.key]?.[0]
+    if (!extraFile) throw new CliError(`workflow finished without an ${output.kind} from node ${node}`, EXIT.failed)
+    const extraBytes = await client.download(extraFile)
+    if (!output.isValid(extraBytes)) throw new CliError(`${extraFile.filename} is not ${output.format} — not saved`, EXIT.failed)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, extraBytes)
+    log(`saved ${path}`)
+    extra[node] = path
+  }
   const seconds = Number(((Date.now() - startedAt) / 1000).toFixed(1))
   log(`saved ${outPath} in ${seconds}s`)
-  return { path: outPath, promptId, seconds, launched, attempts }
+  return { path: outPath, promptId, seconds, launched, attempts, ...(extraNodes.length && { extra }) }
 }
