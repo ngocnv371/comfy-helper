@@ -12,6 +12,7 @@ went wrong. If ComfyUI is not already running at `http://127.0.0.1:8188`, the to
 | `comfy-edit.mjs` | Edit from one or more reference images | FLUX 3 Image Klein (FLUX.2 Klein via `--model`) |
 | `comfy-music.mjs` | Text (plus optional lyrics) to music | ACE-Step 1.5 turbo |
 | `comfy-tts.mjs` | Text to speech in a voice cloned from a short clip, as Ogg Vorbis by default | Qwen3-TTS 1.7B Base |
+| `comfy-voice-design.mjs` | Invent a voice from a written description and save it in `voices/` for `comfy-tts` | Qwen3-TTS 1.7B VoiceDesign |
 | `comfy-3d.mjs` | Image to a textured, game-ready GLB | Pixal3D or TRELLIS.2 |
 
 Run any of them with `--help` to see every option.
@@ -183,9 +184,30 @@ node comfy-tts.mjs --voice larkin.ogg \
 - **Output.** The default is Ogg Vorbis (mono, 24 kHz), which Godot plays; it needs ffmpeg on
   PATH. `--format flac`, `mp3` or `opus` (Ogg Opus) also work.
 - **Setup.** ComfyUI needs the `flybirdxx/ComfyUI-Qwen-TTS` node pack and the
-  `Qwen3-TTS-Tokenizer-12Hz` and `Qwen3-TTS-12Hz-1.7B-Base` models under `models/qwen-tts/`. Add
+  `Qwen3-TTS-Tokenizer-12Hz` and `Qwen3-TTS-12Hz-1.7B-Base` models under `models/qwen-tts/`
+  (plus `Qwen3-TTS-12Hz-1.7B-VoiceDesign` for `comfy-voice-design.mjs`). Add
   its Python packages by hand (`librosa soundfile accelerate tiktoken sox`). Its
   `requirements.txt` would replace the ROCm torch.
+
+### A new voice: design it once, then clone it
+
+`voices/` holds the reference voices: each folder has a clip, its exact transcript (`text.txt`)
+and, for designed voices, the description they came from. To make a new one from words,
+`comfy-voice-design.mjs` renders a few takes of a sample line, each a different speaker that fits
+the description. Listen to them, then save the seed you like:
+
+```bash
+node comfy-voice-design.mjs --description-file princess.txt --takes 4
+node comfy-voice-design.mjs --description-file princess.txt --seed 1234 --save princess_haughty
+node comfy-tts.mjs --voice voices/princess_haughty/princess_haughty.flac \
+  --voice-text-file voices/princess_haughty/text.txt --text "A dragon? How tiresome."
+```
+
+A seed reproduces its take exactly, so `--save` gives back the take you heard. Don't design
+every line: each design call invents a new speaker, while cloning one saved clip keeps the
+character's voice the same. Describe age, pitch, accent, pace and attitude, and write the
+sample line in the character's usual mood, because the clone copies the reference's delivery.
+For a very different mood (shouting, crying), save a second reference.
 
 ## Other prompts
 
