@@ -1,17 +1,22 @@
 #!/usr/bin/env node
 /**
  * comfy-edit — render one image from a prompt plus one or more reference images with the local
- * ComfyUI (FLUX.2 Klein), for agents: same io contract and auto-launch as comfy-image.
+ * ComfyUI (FLUX 3 Image Klein by default, FLUX.2 Klein as fallbacks), for agents: same io
+ * contract and auto-launch as comfy-image.
  *
  * Each reference is uploaded into ComfyUI's input/comfy-helper folder (named by content hash, so
  * re-sending an image does not pile up copies), scaled to ~1 megapixel, VAE-encoded and chained
  * onto both the positive and negative conditioning with ReferenceLatent. Without --width/--height
  * the output takes the first reference's (scaled) size, which is what an edit usually wants.
  *
- * Two models, each following its ComfyUI template: `turbo` (default) is Klein 9B KV, distilled to
- * 4 steps at CFG 1, with FluxKVCache so the reference tokens are computed once rather than every
- * step ("Flux.2 Klein 9B KV image edit"); `base` is the undistilled Klein 4B at 20 steps, CFG 5
- * ("Image Edit (Flux.2 Klein 4B)") — slower, but it honours --negative.
+ * Three models, each following its template: `flux3` (default) is FLUX 3 Image Klein int8,
+ * distilled to 16 steps at CFG 1 (BFL's flux3_klein_int8_i2i, without its 9B prompt upsampler).
+ * In side-by-side benches it followed edit prompts more precisely than Klein 9B: replaced objects
+ * leave no remnants, and the rest of the picture stays as it was. It is ~1.6x slower.
+ * `turbo` is FLUX.2 Klein 9B KV, 4 steps at CFG 1, with FluxKVCache so the reference tokens are
+ * computed once rather than every step ("Flux.2 Klein 9B KV image edit"). It is faster, bolder
+ * with restyles, and better at combining several refs. `base` is the undistilled Klein 4B at 20
+ * steps, CFG 5 ("Image Edit (Flux.2 Klein 4B)"). It is slower, but it honours --negative.
  *
  * Usage: node comfy-edit.mjs --ref photo.png --prompt "make it night, add falling snow" [options]
  * Run with --help for every option.
@@ -67,6 +72,18 @@ const MODELS = {
     kvCache: false,
     secondsPerFhd: 90, // measured warm: 1 ref at 1MP ~63s, 2 refs ~127s
   },
+  // Default: FLUX 3 Image Klein (5.6B, distilled), int8, following BFL's flux3_klein_int8_i2i
+  // workflow minus its 9B prompt upsampler. So write the prompt as a full caption of the result.
+  flux3: {
+    family: 'flux3',
+    unet: 'flux3-image-klein-int8-convrot.safetensors',
+    textEncoder: 'qwen3vl_4b_int8_convrot.safetensors',
+    vae: 'flux3-vae.safetensors', // BFL's file is also named flux2-vae, but differs from ours
+    steps: 16,
+    cfg: 1,
+    kvCache: false,
+    secondsPerFhd: 80, // measured warm: 1 ref at 1MP ~26-40s, 2 refs ~56s (vs turbo ~12-17s)
+  },
 }
 const RENDER_EXPONENT = 2
 /**
@@ -76,7 +93,7 @@ const RENDER_EXPONENT = 2
 const MAX_TOTAL_REF_MEGAPIXELS = 1.8
 
 const HELP = `comfy-edit — generate one image from a prompt and reference image(s) with the local
-ComfyUI (FLUX.2 Klein): edit a photo, restyle it, or combine subjects from several refs.
+ComfyUI (FLUX 3 Image Klein): edit a photo, restyle it, or combine subjects from several refs.
 
 Usage:
   node comfy-edit.mjs --ref <image> [--ref <image> ...] --prompt "<text>" [--out <file.png>] [options]
@@ -98,20 +115,25 @@ Options:
   --height <px>       scaling to --megapixels. Multiples of 16 work best.
   --megapixels <mp>   Size each ref is scaled to before encoding. Default 1, or 1.8 shared out
                       with 3+ refs (three 1MP refs run out of VRAM).
-  --model <name>      turbo (default): Klein 9B KV, 4 steps — fast and the better model.
-                      base: Klein 4B base, 20 steps at CFG 5 — slower; use it for --negative.
+  --model <name>      flux3 (default): FLUX 3 Image Klein int8, 16 steps. Follows the prompt
+                      most precisely and keeps the rest of the picture.
+                      turbo: FLUX.2 Klein 9B KV, 4 steps. ~1.6x faster, bolder restyles, and
+                      better at combining several refs, but it can leave remnants of a
+                      replaced object.
+                      base: FLUX.2 Klein 4B base, 20 steps at CFG 5. Slower; use it for
+                      --negative.
   --seed <n>          Fixed seed for a reproducible image. Default random.
-  --steps <n>         Sampler steps. Default 4 (turbo) / 20 (base).
-  --cfg <n>           Prompt guidance. Default 1 (turbo) / 5 (base). At 1 the negative prompt
-                      has no effect.
+  --steps <n>         Sampler steps. Default 16 (flux3) / 4 (turbo) / 20 (base).
+  --cfg <n>           Prompt guidance. Default 1 (flux3, turbo) / 5 (base). At 1 the negative
+                      prompt has no effect.
   --negative <text>   Negative prompt; needs --cfg above 1. Default none.
   --timeout <s>       Render budget per attempt. Default grows with the square of output +
-                      reference pixels (${MODELS.turbo.secondsPerFhd}s turbo / ${MODELS.base.secondsPerFhd}s base for one 1MP ref, ~2.3x that
+                      reference pixels (${MODELS.flux3.secondsPerFhd}s flux3 / ${MODELS.turbo.secondsPerFhd}s turbo / ${MODELS.base.secondsPerFhd}s base for one 1MP ref, ~2.3x that
                       for two, ~4x for three); doubled right after a launch.
 ${COMMON_OPTIONS_HELP}
 
 Output (stdout, one JSON line):
-  success: {"ok":true,"path":"<absolute png path>","model":"turbo","refs":["..."],"width":1024,"height":1024,
+  success: {"ok":true,"path":"<absolute png path>","model":"flux3","refs":["..."],"width":1024,"height":1024,
             "seed":123,"prompt":"...","promptId":"...","seconds":42.1,"launched":false,"attempts":1}
             (width/height are null when they follow the first ref)
   failure: {"ok":false,"error":"<message>","code":<exit code>}
@@ -124,7 +146,62 @@ Exit codes: 0 ok, 1 render failed, 2 bad arguments, 3 ComfyUI unreachable.`
  * The API-format graph. `refs` are LoadImage names (already uploaded); `size` is {width, height}
  * or null to follow the first scaled ref; `negative` is text or null for none.
  */
-function buildWorkflow({ model: profile, prompt, negative, refs, megapixels, size, seed, steps, cfg }) {
+function buildWorkflow(options) {
+  return options.model.family === 'flux3' ? buildFlux3Workflow(options) : buildFlux2Workflow(options)
+}
+
+/**
+ * FLUX 3 Klein: ReferenceMultiLatent scales and encodes every ref onto both conditionings and
+ * hands back a zeroed latent at the first ref's size; the model shift is fixed at log(16).
+ */
+function buildFlux3Workflow({ model: profile, prompt, negative, refs, megapixels, size, seed, steps, cfg }) {
+  const graph = {}
+  let next = 1
+  const add = (class_type, inputs) => {
+    const id = String(next++)
+    graph[id] = { class_type, inputs }
+    return id
+  }
+
+  const unet = add('UNETLoader', { unet_name: profile.unet, weight_dtype: 'default' })
+  const shift = Math.log(16)
+  const model = add('ModelSamplingFlux', { model: [unet, 0], max_shift: shift, base_shift: shift, width: 1024, height: 1024 })
+  const clip = add('CLIPLoader', { clip_name: profile.textEncoder, type: 'flux3', device: 'default' })
+  const vae = add('VAELoader', { vae_name: profile.vae })
+  const positive = add('CLIPTextEncode', { text: prompt, clip: [clip, 0] })
+  const negativeCond = add('CLIPTextEncode', { text: negative ?? '', clip: [clip, 0] })
+  const inputs = {
+    positive: [positive, 0],
+    negative: [negativeCond, 0],
+    vae: [vae, 0],
+    resolution: 'resize',
+    'resolution.megapixels': megapixels,
+  }
+  refs.forEach((name, index) => {
+    inputs[`images.image${index}`] = [add('LoadImage', { image: name }), 0]
+  })
+  const referenced = add('ReferenceMultiLatent', inputs)
+  const latent = size
+    ? [add('EmptyFlux2LatentImage', { width: size.width, height: size.height, batch_size: 1 }), 0]
+    : [referenced, 2]
+  const sampled = add('KSampler', {
+    model: [model, 0],
+    positive: [referenced, 0],
+    negative: [referenced, 1],
+    latent_image: latent,
+    seed,
+    steps,
+    cfg,
+    sampler_name: 'euler',
+    scheduler: 'simple',
+    denoise: 1,
+  })
+  const decoded = add('VAEDecode', { samples: [sampled, 0], vae: [vae, 0] })
+  add('SaveImage', { filename_prefix: 'comfy-edit', images: [decoded, 0] })
+  return graph
+}
+
+function buildFlux2Workflow({ model: profile, prompt, negative, refs, megapixels, size, seed, steps, cfg }) {
   const graph = {}
   let next = 1
   const add = (class_type, inputs) => {
@@ -201,7 +278,7 @@ function parseCli() {
         width: { type: 'string' },
         height: { type: 'string' },
         megapixels: { type: 'string' },
-        model: { type: 'string', default: 'turbo' },
+        model: { type: 'string', default: 'flux3' },
         seed: { type: 'string' },
         steps: { type: 'string' },
         cfg: { type: 'string' },

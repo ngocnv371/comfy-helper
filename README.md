@@ -9,7 +9,7 @@ went wrong. If ComfyUI is not already running at `http://127.0.0.1:8188`, the to
 | `comfy-image.mjs` | Text to image, optionally with a transparent background (`--transparent`) | Z-Image Turbo (+ BiRefNet) |
 | `comfy-icon.mjs` | `comfy-image.mjs` forced to a square with a **transparent background** | Z-Image Turbo + BiRefNet |
 | `comfy-cutout.mjs` | Remove the background from an existing image, giving an RGBA PNG | BiRefNet |
-| `comfy-edit.mjs` | Edit from one or more reference images | FLUX.2 Klein |
+| `comfy-edit.mjs` | Edit from one or more reference images | FLUX 3 Image Klein (FLUX.2 Klein via `--model`) |
 | `comfy-music.mjs` | Text (plus optional lyrics) to music | ACE-Step 1.5 turbo |
 | `comfy-tts.mjs` | Text to speech in a voice cloned from a short clip, as Ogg Vorbis by default | Qwen3-TTS 1.7B Base |
 | `comfy-3d.mjs` | Image to a textured, game-ready GLB | Pixal3D or TRELLIS.2 |
@@ -190,4 +190,12 @@ node comfy-tts.mjs --voice larkin.ogg \
 ## Other prompts
 
 `comfy-edit.mjs` prompts work differently. Describe the change you want and say what must stay
-the same (see its `--help`).
+the same (see its `--help`). The default FLUX 3 model runs without BFL's prompt upsampler, so
+spell the edit out in full. Name the object to replace and what replaces it, and which side or
+hand things go on.
+
+FLUX 3 Image Klein needs `flux3-image-klein-int8-convrot.safetensors` (diffusion_models),
+`qwen3vl_4b_int8_convrot.safetensors` (text_encoders) and BFL's VAE saved as
+`vae/flux3-vae.safetensors`. BFL names that file `flux2-vae.safetensors`, but it is not the
+FLUX.2 VAE. All three come from the gated `black-forest-labs/flux-3-image-klein-comfy` repo on
+Hugging Face.
