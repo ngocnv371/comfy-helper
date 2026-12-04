@@ -11,6 +11,7 @@ went wrong. If ComfyUI is not already running at `http://127.0.0.1:8188`, the to
 | `comfy-cutout.mjs` | Remove the background from an existing image, giving an RGBA PNG | BiRefNet |
 | `comfy-edit.mjs` | Edit from one or more reference images | FLUX.2 Klein |
 | `comfy-music.mjs` | Text (plus optional lyrics) to music | ACE-Step 1.5 turbo |
+| `comfy-tts.mjs` | Text to speech in a voice cloned from a short clip, as Ogg Vorbis by default | Qwen3-TTS 1.7B Base |
 | `comfy-3d.mjs` | Image to a textured, game-ready GLB | Pixal3D or TRELLIS.2 |
 
 Run any of them with `--help` to see every option.
@@ -159,6 +160,32 @@ node comfy-music.mjs --prompt "indie pop, anthemic, electric guitar, driving dru
 - **Draft short, then render long.** A 30-second piece renders in about 14 seconds, so iterate on
   the tags with `--duration 30` first. Each run prints its `seed` in the JSON output; pass it back
   with `--seed` to keep a result reproducible. Leave `--seed` out to explore variations.
+
+## Speech: the reference clip is the prompt
+
+`comfy-tts.mjs` copies the voice, and much of the delivery, from one reference clip
+(`--voice`). Give the clip's exact transcript with `--voice-text`. With it, the model clones in
+context and the match is close. Without it, only the timbre is kept, loosely.
+
+```bash
+node comfy-tts.mjs --voice larkin.ogg \
+  --voice-text "Every night the house gets dimmer. Not the bulbs." \
+  --text "The young man from the Cell was very polite." --out vo/line-07.ogg
+```
+
+- **Pick the clip for the delivery you want.** One speaker, 5–15 seconds, no music or echo. A
+  tired, quiet clip gives tired, quiet lines.
+- **It is slow.** It runs about 5× slower than real time on the RX 7900 (a 9-second line takes
+  about 42 seconds), so split long texts into lines or paragraphs (at most 3000 characters per
+  take).
+- **Try a few seeds.** Takes vary; pass the `seed` from the JSON output back with `--seed` to
+  keep one.
+- **Output.** The default is Ogg Vorbis (mono, 24 kHz), which Godot plays; it needs ffmpeg on
+  PATH. `--format flac`, `mp3` or `opus` (Ogg Opus) also work.
+- **Setup.** ComfyUI needs the `flybirdxx/ComfyUI-Qwen-TTS` node pack and the
+  `Qwen3-TTS-Tokenizer-12Hz` and `Qwen3-TTS-12Hz-1.7B-Base` models under `models/qwen-tts/`. Add
+  its Python packages by hand (`librosa soundfile accelerate tiktoken sox`). Its
+  `requirements.txt` would replace the ROCm torch.
 
 ## Other prompts
 
