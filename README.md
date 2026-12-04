@@ -13,6 +13,7 @@ went wrong. If ComfyUI is not already running at `http://127.0.0.1:8188`, the to
 | `comfy-music.mjs` | Text (plus optional lyrics) to music | ACE-Step 1.5 turbo |
 | `comfy-tts.mjs` | Text to speech in a voice cloned from a short clip, as Ogg Vorbis by default | Qwen3-TTS 1.7B Base |
 | `comfy-voice-design.mjs` | Invent a voice from a written description and save it in `voices/` for `comfy-tts` | Qwen3-TTS 1.7B VoiceDesign |
+| `comfy-voices.mjs` | List the voices in `voices/` as JSON, for other services to discover (no ComfyUI needed) | — |
 | `comfy-3d.mjs` | Image to a textured, game-ready GLB | Pixal3D or TRELLIS.2 |
 
 Run any of them with `--help` to see every option.
@@ -208,6 +209,19 @@ every line: each design call invents a new speaker, while cloning one saved clip
 character's voice the same. Describe age, pitch, accent, pace and attitude, and write the
 sample line in the character's usual mood, because the clone copies the reference's delivery.
 For a very different mood (shouting, crying), save a second reference.
+
+### Finding a voice
+
+`comfy-voices.mjs` prints every usable voice as one JSON line. For each voice it gives the
+name, whether it was designed, the clip path and duration, the transcript, the description, and
+`cloneArgs`, the arguments to pass to `comfy-tts`. A folder without a clip or a `text.txt` is
+listed under `skipped` with the reason.
+
+```bash
+node comfy-voices.mjs                      # every voice
+node comfy-voices.mjs --designed           # only designed voices
+node comfy-voices.mjs --name princess_shy  # one voice; exit 2 if it does not exist
+```
 
 ## Other prompts
 

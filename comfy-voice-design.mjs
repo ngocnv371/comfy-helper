@@ -27,6 +27,7 @@ import {
   configureLog,
   connect,
   finish,
+  flacSeconds,
   intOption,
   log,
   numberOption,
@@ -130,14 +131,6 @@ function buildWorkflow({ description, text, language, seed, temperature }) {
 }
 
 const isFlac = (bytes) => bytes.subarray(0, 4).toString('latin1') === 'fLaC'
-
-/** Seconds of audio in a flac, from its STREAMINFO block (sample rate and total samples). */
-function flacSeconds(path) {
-  const info = readFileSync(path).subarray(8, 8 + 34)
-  const sampleRate = (info[10] << 12) | (info[11] << 4) | (info[12] >> 4)
-  const samples = (info[13] & 0x0f) * 2 ** 32 + info.readUInt32BE(14)
-  return sampleRate ? Number((samples / sampleRate).toFixed(2)) : null
-}
 
 // --- main ---------------------------------------------------------------------
 
