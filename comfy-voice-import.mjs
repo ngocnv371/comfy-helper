@@ -28,6 +28,9 @@ const CACHE_DIR = join(here, 'work', 'librivox-character-voices')
 const DATASET = 'RPGForgeAI/librivox-character-voices'
 const DATASET_URL = `https://huggingface.co/datasets/${DATASET}`
 const fileUrl = (path) => `${DATASET_URL}/resolve/main/${path}`
+/** Clips listened to and turned down ([{ id, voice, character, book, reason }]): never offered again. */
+const REJECTED_FILE = join(here, 'comfy-voice-import-rejected.json')
+const loadRejected = () => new Map((existsSync(REJECTED_FILE) ? JSON.parse(readFileSync(REJECTED_FILE, 'utf8')) : []).map((entry) => [entry.id, entry]))
 const NAME_PATTERN = /^[a-z0-9][a-z0-9_-]*$/
 const NAME_PREFIX = 'lv_'
 /** Rumble high-pass, FFT denoise, light de-essing, loudness to -20 LUFS (about where designed voices sit). */
@@ -67,7 +70,8 @@ Import:
   --name <voice>      The voice's folder name (lower case, digits, - and _); one id only.
                       Default ${NAME_PREFIX}<character>, with the id appended if that is taken.
   --raw               Save the clip as it is, without the ffmpeg cleanup.
-  --force             Replace an existing voice of that name.
+  --force             Replace an existing voice of that name, or import a clip listed in
+                      comfy-voice-import-rejected.json (which --search never shows).
   --refresh           Download the dataset's metadata again (it is cached in work/).
   --quiet             No progress logs on stderr.
   --help              Show this message.
@@ -158,8 +162,10 @@ function search(rows, values) {
   const limit = intOption('--limit', values.limit, 1)
   const query = values.query?.toLowerCase()
   const styles = values.style ?? []
+  const rejected = loadRejected()
   const matches = rows.filter(
     (row) =>
+      !rejected.has(row.id) &&
       (values.license === 'any' || row.license === values.license) &&
       (values.gender === undefined || row.gender === values.gender) &&
       (values.age === undefined || row.age === values.age) &&
@@ -270,6 +276,12 @@ async function main() {
   const byId = new Map(rows.map((row) => [row.id, row]))
   const unknown = positionals.filter((id) => !byId.has(id))
   if (unknown.length) throw new CliError(`not in the dataset: ${unknown.join(', ')}`, EXIT.usage)
+  const rejected = loadRejected()
+  const turnedDown = positionals.filter((id) => rejected.has(id))
+  if (turnedDown.length && !values.force) {
+    const list = turnedDown.map((id) => `${id} (${rejected.get(id).voice}: ${rejected.get(id).reason})`).join(', ')
+    throw new CliError(`rejected in comfy-voice-import-rejected.json: ${list}; pass --force to import anyway`, EXIT.usage)
+  }
 
   const taken = new Set()
   const voices = []

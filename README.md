@@ -234,6 +234,10 @@ license, the dataset's description and tags, and the credit to give. The dataset
 machine-made and sometimes wrong, and some clips run past 15 seconds. Please don't use the
 clips to pass a clone off as the real reader.
 
+A clip that turns out badly recorded goes into `comfy-voice-import-rejected.json` (its dataset
+id, voice name and reason) when its voice folder is deleted: `--search` no longer shows it, and
+importing it again needs `--force`.
+
 ### Finding a voice
 
 `comfy-voices.mjs` prints every usable voice as one JSON line. For each voice it gives the
