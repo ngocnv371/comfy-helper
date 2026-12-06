@@ -13,6 +13,7 @@ went wrong. If ComfyUI is not already running at `http://127.0.0.1:8188`, the to
 | `comfy-music.mjs` | Text (plus optional lyrics) to music | ACE-Step 1.5 turbo |
 | `comfy-tts.mjs` | Text to speech in a voice cloned from a short clip, as Ogg Vorbis by default | Qwen3-TTS 1.7B Base |
 | `comfy-voice-design.mjs` | Invent a voice from a written description and save it in `voices/` for `comfy-tts` | Qwen3-TTS 1.7B VoiceDesign |
+| `comfy-voice-import.mjs` | Find recorded voices in a CC0 dataset of LibriVox character readings, clean them up and save them in `voices/` (no ComfyUI needed) | ffmpeg |
 | `comfy-voices.mjs` | List the voices in `voices/` as JSON, for other services to discover (no ComfyUI needed) | — |
 | `comfy-3d.mjs` | Image to a textured, game-ready GLB | Pixal3D or TRELLIS.2 |
 
@@ -210,16 +211,41 @@ character's voice the same. Describe age, pitch, accent, pace and attitude, and 
 sample line in the character's usual mood, because the clone copies the reference's delivery.
 For a very different mood (shouting, crying), save a second reference.
 
+### A recorded voice: import it from LibriVox
+
+`comfy-voice-import.mjs` takes voices from the Hugging Face dataset
+[`RPGForgeAI/librivox-character-voices`](https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices):
+3,713 single-speaker clips with exact transcripts. Most are cut from LibriVox full-cast dramatic
+readings, so they are volunteers acting a character (the haughty queen, the creaky old witch).
+Those 3,300 clips are CC0. The other 413 are plain readers from LibriTTS-R and VCTK, which are
+CC BY 4.0 and must be credited. Search the dataset's tags, then import the ids you like:
+
+```bash
+node comfy-voice-import.mjs --search --gender female --age old --style raspy
+node comfy-voice-import.mjs --name lv_old_meg -- OY3p1f6x8ACfm_UOO_KKJ
+```
+
+Put the ids after `--`, because some start with `-`. Without `--name`, a voice is called
+`lv_<character>`. The clips are home recordings, so each is cleaned with ffmpeg on import:
+low rumble cut, noise reduced, harsh "s" sounds softened, loudness evened. This helps, but the
+clones still sound less crisp than designed voices, because room echo and mic colour stay
+(`--raw` skips the cleanup). Each folder gets `source.json` with the character, book, reader,
+license, the dataset's description and tags, and the credit to give. The dataset's labels are
+machine-made and sometimes wrong, and some clips run past 15 seconds. Please don't use the
+clips to pass a clone off as the real reader.
+
 ### Finding a voice
 
 `comfy-voices.mjs` prints every usable voice as one JSON line. For each voice it gives the
 name, whether it was designed, the clip path and duration, the transcript, the description, and
-`cloneArgs`, the arguments to pass to `comfy-tts`. A folder without a clip or a `text.txt` is
-listed under `skipped` with the reason.
+`cloneArgs`, the arguments to pass to `comfy-tts`. Imported voices also carry `source`, the
+contents of their `source.json`. A folder without a clip or a `text.txt` is listed under
+`skipped` with the reason.
 
 ```bash
 node comfy-voices.mjs                      # every voice
 node comfy-voices.mjs --designed           # only designed voices
+node comfy-voices.mjs --recorded           # only recorded (imported) voices
 node comfy-voices.mjs --name princess_shy  # one voice; exit 2 if it does not exist
 ```
 

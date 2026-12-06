@@ -1,0 +1,25 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "t9W6QBbf8hHVOkzCU6qQc",
+  "file": "data/t9W6QBbf8hHVOkzCU6qQc.wav",
+  "character": "Enid Moncrieff (Of the Pandora)",
+  "gender": "female",
+  "age": "young",
+  "delivery": "acted",
+  "style": [
+    "theatrical",
+    "high",
+    "british"
+  ],
+  "description": "Theatrical, high-pitched, and indignant with an upper-class British accent",
+  "duration": 19.72,
+  "book": "\"Mind The Paint\" Girl",
+  "reader": "Leanne Yau",
+  "license": "cc0-1.0",
+  "pitchHz": 286,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

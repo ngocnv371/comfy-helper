@@ -1,0 +1,24 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "KwXLQPATt20-J4pnyDOWd",
+  "file": "data/KwXLQPATt20-J4pnyDOWd.wav",
+  "character": "Tilly Bassett",
+  "gender": "female",
+  "age": "young",
+  "delivery": "acted",
+  "style": [
+    "high",
+    "playful"
+  ],
+  "description": "High-pitched, energetic female voice with a bright, folksy cadence and playful enthusiasm",
+  "duration": 21.02,
+  "book": "Old-Fashioned Thanksgiving",
+  "reader": "Eden Rea-Hedrick",
+  "license": "cc0-1.0",
+  "pitchHz": 250,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

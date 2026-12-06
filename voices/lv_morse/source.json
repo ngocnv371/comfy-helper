@@ -1,0 +1,24 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "HuA2cjYn-qcV53i8lUkya",
+  "file": "data/HuA2cjYn-qcV53i8lUkya.wav",
+  "character": "Morse",
+  "gender": "female",
+  "age": "young",
+  "delivery": "acted",
+  "style": [
+    "gentle",
+    "timid"
+  ],
+  "description": "Soft, polite, and youthful female voice with a gentle, hesitant delivery and humble tone",
+  "duration": 12.78,
+  "book": "Second Mrs. Tanqueray",
+  "reader": "Jessie Percival",
+  "license": "cc0-1.0",
+  "pitchHz": 235,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

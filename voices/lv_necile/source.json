@@ -1,0 +1,25 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "vCHCV3PVhUFrIqFQYfRlc",
+  "file": "data/vCHCV3PVhUFrIqFQYfRlc.wav",
+  "character": "Necile the nymph",
+  "gender": "female",
+  "age": "young",
+  "delivery": "acted",
+  "style": [
+    "refined",
+    "theatrical",
+    "earnest"
+  ],
+  "description": "Clear, youthful female voice with theatrical cadence and an earnest, refined tone",
+  "duration": 17.3,
+  "book": "Life and Adventures of Santa Claus",
+  "reader": "Devorah Allen",
+  "license": "cc0-1.0",
+  "pitchHz": 276,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

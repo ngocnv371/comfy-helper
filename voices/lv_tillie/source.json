@@ -1,0 +1,21 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "Sjm1lCgpni-lF6AO_-5yT",
+  "file": "data/Sjm1lCgpni-lF6AO_-5yT.wav",
+  "character": "Tillie",
+  "gender": "female",
+  "age": "adult",
+  "delivery": "acted",
+  "style": [],
+  "description": "Youthful, crisp feminine voice with a sharp, sarcastic edge and deliberate phrasing",
+  "duration": 14.51,
+  "book": "Where There's a Will",
+  "reader": "Krista Zaleski",
+  "license": "cc0-1.0",
+  "pitchHz": 273,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

@@ -1,0 +1,23 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "7Ki92ipjj_Q0sGSIGdB6v",
+  "file": "data/7Ki92ipjj_Q0sGSIGdB6v.wav",
+  "character": "Princess Irene",
+  "gender": "female",
+  "age": "child",
+  "delivery": "acted",
+  "style": [
+    "high"
+  ],
+  "description": "A youthful, bright, and proper girl's voice with a delicate high pitch and polite curiosity",
+  "duration": 16.89,
+  "book": "Princess and the Goblin",
+  "reader": "Leanne Yau",
+  "license": "cc0-1.0",
+  "pitchHz": 296,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

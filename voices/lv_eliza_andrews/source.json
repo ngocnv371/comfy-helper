@@ -1,0 +1,24 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "tpkcCa3Xiv0fx0cpU2Gnr",
+  "file": "data/tpkcCa3Xiv0fx0cpU2Gnr.wav",
+  "character": "Miss Eliza Andrews",
+  "gender": "female",
+  "age": "old",
+  "delivery": "acted",
+  "style": [
+    "british",
+    "authoritative"
+  ],
+  "description": "Prim, dryly skeptical older female with clear British diction and an authoritative tone",
+  "duration": 15.83,
+  "book": "Anne of Avonlea",
+  "reader": "Malane",
+  "license": "cc0-1.0",
+  "pitchHz": 222,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

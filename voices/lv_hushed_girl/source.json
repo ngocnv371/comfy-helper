@@ -1,0 +1,26 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "1p9Xt7VQGMUU8Bzo_BUv8",
+  "file": "data/1p9Xt7VQGMUU8Bzo_BUv8.wav",
+  "character": "Rob Cole",
+  "gender": "female",
+  "age": "child",
+  "delivery": "acted",
+  "style": [
+    "high",
+    "gentle",
+    "british",
+    "raspy"
+  ],
+  "description": "Sweet, high-pitched child's voice with a delicate English accent, speak-whispering with wide-eyed innocence",
+  "duration": 15.71,
+  "book": "Little Men",
+  "reader": "Katharina Glowalla",
+  "license": "cc0-1.0",
+  "pitchHz": 279,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

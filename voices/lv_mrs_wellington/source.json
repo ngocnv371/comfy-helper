@@ -1,0 +1,25 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "KTrSp1o2IsrFASBbRiTJ6",
+  "file": "data/KTrSp1o2IsrFASBbRiTJ6.wav",
+  "character": "Mrs Wellington",
+  "gender": "female",
+  "age": "adult",
+  "delivery": "acted",
+  "style": [
+    "breathy",
+    "gentle",
+    "american"
+  ],
+  "description": "Light and polite feminine voice with a breathy, delicate cadence",
+  "duration": 17.06,
+  "book": "Excuse Me!",
+  "reader": "Shauna Kennett",
+  "license": "cc0-1.0",
+  "pitchHz": 270,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

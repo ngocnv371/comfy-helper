@@ -1,0 +1,27 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "-S3LAm6AnLuprPURwBxsG",
+  "file": "data/-S3LAm6AnLuprPURwBxsG.wav",
+  "character": "The Happiness",
+  "gender": "female",
+  "age": "young",
+  "delivery": "acted",
+  "style": [
+    "playful",
+    "warm",
+    "british",
+    "refined",
+    "smooth"
+  ],
+  "description": "Light, clear, and whimsical young female voice with an aristocratic British accent and playful warmth",
+  "duration": 21.68,
+  "book": "Blue Bird: A Fairy Play in Six Acts",
+  "reader": "Savannah",
+  "license": "cc0-1.0",
+  "pitchHz": 264,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

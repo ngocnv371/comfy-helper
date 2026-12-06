@@ -1,0 +1,25 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "Sb5v4bdoGpF8bde2v-XpJ",
+  "file": "data/Sb5v4bdoGpF8bde2v-XpJ.wav",
+  "character": "Valeria",
+  "gender": "female",
+  "age": "adult",
+  "delivery": "acted",
+  "style": [
+    "british",
+    "sly",
+    "theatrical"
+  ],
+  "description": "Theatrical British female voice, crisp and mature, shifting rapidly between sly observation and breathless melodrama",
+  "duration": 18.48,
+  "book": "Rover (Part One)",
+  "reader": "Availle",
+  "license": "cc0-1.0",
+  "pitchHz": 253,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

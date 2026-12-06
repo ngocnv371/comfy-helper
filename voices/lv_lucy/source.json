@@ -1,0 +1,26 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "cQ6Oiz6Pjzkj42v2fxp0s",
+  "file": "data/cQ6Oiz6Pjzkj42v2fxp0s.wav",
+  "character": "Lucy",
+  "gender": "female",
+  "age": "old",
+  "delivery": "acted",
+  "style": [
+    "high",
+    "raspy",
+    "theatrical",
+    "nervous"
+  ],
+  "description": "Quavering, high-pitched old woman's voice with a raspy, theatrical cadence and anxious tone",
+  "duration": 17.58,
+  "book": "Betrothed",
+  "reader": "Khand",
+  "license": "cc0-1.0",
+  "pitchHz": 238,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

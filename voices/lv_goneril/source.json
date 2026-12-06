@@ -1,0 +1,26 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "0bnGiBs6ES4ve2LizYHhX",
+  "file": "data/0bnGiBs6ES4ve2LizYHhX.wav",
+  "character": "Goneril",
+  "gender": "female",
+  "age": "old",
+  "delivery": "acted",
+  "style": [
+    "british",
+    "theatrical",
+    "stern",
+    "warm"
+  ],
+  "description": "Mature, aristocratic British female voice with theatrical enunciation, stern delivery, and deliberate cadence.",
+  "duration": 20.86,
+  "book": "King Lear (version 2)",
+  "reader": "Bev J Stevens",
+  "license": "cc0-1.0",
+  "pitchHz": 194,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

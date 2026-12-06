@@ -1,0 +1,27 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "OY3p1f6x8ACfm_UOO_KKJ",
+  "file": "data/OY3p1f6x8ACfm_UOO_KKJ.wav",
+  "character": "Old Meg",
+  "gender": "female",
+  "age": "old",
+  "delivery": "acted",
+  "style": [
+    "high",
+    "raspy",
+    "breathy",
+    "cockney",
+    "gruff"
+  ],
+  "description": "Creaky, high-pitched raspy elder voice with a strained, whispering drawl",
+  "duration": 17.68,
+  "book": "Wappin' Wharf: A Frightful Comedy of Pirates",
+  "reader": "Linda Olsen Fitak",
+  "license": "cc0-1.0",
+  "pitchHz": 198,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

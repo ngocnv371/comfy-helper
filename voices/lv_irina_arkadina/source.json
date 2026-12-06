@@ -1,0 +1,26 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "7-aknL5TQAzJRuwQyDKdU",
+  "file": "data/7-aknL5TQAzJRuwQyDKdU.wav",
+  "character": "Irina Arkadina, an actress",
+  "gender": "female",
+  "age": "old",
+  "delivery": "acted",
+  "style": [
+    "british",
+    "haughty",
+    "theatrical",
+    "authoritative"
+  ],
+  "description": "An aristocratic older woman with a crisp British cadence, theatrical enunciation, and an impassioned, commanding tone.",
+  "duration": 17.88,
+  "book": "Seagull",
+  "reader": "Ruth Golding",
+  "license": "cc0-1.0",
+  "pitchHz": 246,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

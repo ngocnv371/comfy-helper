@@ -1,0 +1,25 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "yzr8RZPddEKP0k1HxPhQt",
+  "file": "data/yzr8RZPddEKP0k1HxPhQt.wav",
+  "character": "Sylvie",
+  "gender": "female",
+  "age": "young",
+  "delivery": "acted",
+  "style": [
+    "high",
+    "theatrical",
+    "british"
+  ],
+  "description": "Lively, high-pitched young female voice with an expressive British accent and theatrical cadence",
+  "duration": 17.18,
+  "book": "Sylvie and Bruno",
+  "reader": "Amanda Friday",
+  "license": "cc0-1.0",
+  "pitchHz": 279,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

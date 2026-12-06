@@ -1,0 +1,27 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "WZDsAt5q_MDU8s4kzRGbT",
+  "file": "data/WZDsAt5q_MDU8s4kzRGbT.wav",
+  "character": "Mrs Telfer (Miss Violet Sylvester)",
+  "gender": "female",
+  "age": "old",
+  "delivery": "acted",
+  "style": [
+    "husky",
+    "warm",
+    "theatrical",
+    "british",
+    "raspy"
+  ],
+  "description": "Mature, theatrical Englishwoman with a husky, resonant timbre and dramatic, expressive inflection",
+  "duration": 18.68,
+  "book": "Trelawny of the Wells",
+  "reader": "Susan Ferman",
+  "license": "cc0-1.0",
+  "pitchHz": 209,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

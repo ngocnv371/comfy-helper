@@ -1,0 +1,26 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "u0B00Ptw6_7yBjFZk3Ps6",
+  "file": "data/u0B00Ptw6_7yBjFZk3Ps6.wav",
+  "character": "Mrs. Hill",
+  "gender": "female",
+  "age": "adult",
+  "delivery": "acted",
+  "style": [
+    "high",
+    "breathy",
+    "theatrical",
+    "british"
+  ],
+  "description": "High-pitched, breathless, rapid-fire feminine voice bubbling with frantic excitement and aristocratic theatricality.",
+  "duration": 19.36,
+  "book": "Pride and Prejudice",
+  "reader": "Nadine Eckert-Boulet",
+  "license": "cc0-1.0",
+  "pitchHz": 282,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

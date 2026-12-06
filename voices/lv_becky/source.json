@@ -1,0 +1,26 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "HPQW0Kr01XI9kg6JFXfQR",
+  "file": "data/HPQW0Kr01XI9kg6JFXfQR.wav",
+  "character": "Becky",
+  "gender": "female",
+  "age": "child",
+  "delivery": "acted",
+  "style": [
+    "high",
+    "gentle",
+    "solemn",
+    "american"
+  ],
+  "description": "Soft, high-pitched young girl with a gentle, melancholic cadence",
+  "duration": 10.69,
+  "book": "Little Princess",
+  "reader": "Abigail Rasmussen",
+  "license": "cc0-1.0",
+  "pitchHz": 276,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

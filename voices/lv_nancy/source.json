@@ -1,0 +1,24 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "nINUEIs7Go1MOq4Be-luS",
+  "file": "data/nINUEIs7Go1MOq4Be-luS.wav",
+  "character": "Nancy",
+  "gender": "female",
+  "age": "child",
+  "delivery": "acted",
+  "style": [
+    "high",
+    "cheerful"
+  ],
+  "description": "High-pitched, bright, and cheerful young girl's voice with a rapid, enthusiastic cadence",
+  "duration": 19.54,
+  "book": "Pollyanna",
+  "reader": "Alexis Castro",
+  "license": "cc0-1.0",
+  "pitchHz": 229,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

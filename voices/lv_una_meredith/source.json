@@ -1,0 +1,26 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "rn5QCbyPFJD0wnKAwd_Yo",
+  "file": "data/rn5QCbyPFJD0wnKAwd_Yo.wav",
+  "character": "Una Meredith",
+  "gender": "female",
+  "age": "child",
+  "delivery": "acted",
+  "style": [
+    "high",
+    "breathy",
+    "earnest",
+    "american"
+  ],
+  "description": "High-pitched, breathy child's voice speaking with earnest, innocent reverence",
+  "duration": 19.2,
+  "book": "Rainbow Valley",
+  "reader": "Gaby",
+  "license": "cc0-1.0",
+  "pitchHz": 312,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

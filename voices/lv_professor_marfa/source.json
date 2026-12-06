@@ -1,0 +1,25 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "dJGEDcZB-m7nbS794qxu0",
+  "file": "data/dJGEDcZB-m7nbS794qxu0.wav",
+  "character": "Professor Marfa",
+  "gender": "female",
+  "age": "adult",
+  "delivery": "acted",
+  "style": [
+    "theatrical",
+    "haughty",
+    "foreign"
+  ],
+  "description": "Theatrical, crisp, and haughty mid-range female voice with an aristocratic Eastern European affectation",
+  "duration": 13.83,
+  "book": "Vera; or the Nihilists",
+  "reader": "Kristin G.",
+  "license": "cc0-1.0",
+  "pitchHz": 233,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

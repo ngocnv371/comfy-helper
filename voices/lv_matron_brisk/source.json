@@ -1,0 +1,25 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "hnE8OX-7hzowyscyeon9G",
+  "file": "data/hnE8OX-7hzowyscyeon9G.wav",
+  "character": "01. Adventure of the Dying Detective by Sir Arthur Conan Doyle; Run by",
+  "gender": "female",
+  "age": "adult",
+  "delivery": "acted",
+  "style": [
+    "brisk",
+    "warm",
+    "american"
+  ],
+  "description": "Matronly, brisk, and warmly commanding with an earthy, rounded cadence",
+  "duration": 10.27,
+  "book": "Dramatic Reading Scene and Story Collection, Volume 002",
+  "reader": ": Beth Thomas (1974-2020)",
+  "license": "cc0-1.0",
+  "pitchHz": 242,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

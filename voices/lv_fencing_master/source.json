@@ -1,0 +1,26 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "Gtlm0fFtH9cUIeeUAT19b",
+  "file": "data/Gtlm0fFtH9cUIeeUAT19b.wav",
+  "character": "Fencing Master",
+  "gender": "female",
+  "age": "adult",
+  "delivery": "acted",
+  "style": [
+    "haughty",
+    "theatrical",
+    "american",
+    "booming"
+  ],
+  "description": "Crisp, haughty female voice with theatrical indignation and sharp enunciation",
+  "duration": 17.94,
+  "book": "Bourgeois Gentleman",
+  "reader": "Jennifer Fournier",
+  "license": "cc0-1.0",
+  "pitchHz": 180,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}

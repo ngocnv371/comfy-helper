@@ -1,0 +1,25 @@
+{
+  "dataset": "https://huggingface.co/datasets/RPGForgeAI/librivox-character-voices",
+  "id": "Hjl7n3P3lWiVCKZ5AGMpy",
+  "file": "data/Hjl7n3P3lWiVCKZ5AGMpy.wav",
+  "character": "Goblin Queen",
+  "gender": "female",
+  "age": "young",
+  "delivery": "acted",
+  "style": [
+    "high",
+    "haughty",
+    "theatrical"
+  ],
+  "description": "High, crisp, and theatrically haughty female voice with sharp enunciation",
+  "duration": 11.1,
+  "book": "Princess and the Goblin",
+  "reader": "Campbell Schelp",
+  "license": "cc0-1.0",
+  "pitchHz": 229,
+  "source": "LibriVox drama",
+  "speaker": null,
+  "attribution": "LibriVox volunteer recording, public domain; clip released under CC0 by RPGForgeAI. Please credit the reader.",
+  "cleaned": true,
+  "cleanupFilter": "highpass=f=70,afftdn=nr=12:nf=-45:tn=1,deesser=i=0.3,loudnorm=I=-20:TP=-2"
+}
