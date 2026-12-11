@@ -29,7 +29,7 @@ export const EXIT = { ok: 0, failed: 1, usage: 2, unavailable: 3 }
 /** Help text for the options every comfy-* CLI shares. */
 export const COMMON_OPTIONS_HELP = `  --url <url>         ComfyUI base URL. Default env COMFY_URL, then ${DEFAULT_COMFY_URL}.
   --no-launch         Fail (exit 3) instead of launching ComfyUI when it is down.
-  --launch-timeout <s>  How long a launch may go unanswered before it is killed. Default 30.
+  --launch-timeout <s>  How long a launch may go unanswered before it is killed. Default 90.
   --launch-attempts <n> Kill-and-relaunch attempts before giving up (exit 3). Default 3.
                       No launch happens while less than 50% of system RAM is free (exit 3):
                       ComfyUI would die out of memory.
@@ -42,7 +42,7 @@ export const COMMON_OPTIONS_HELP = `  --url <url>         ComfyUI base URL. Defa
 export const COMMON_OPTIONS = {
   url: { type: 'string' },
   'no-launch': { type: 'boolean', default: false },
-  'launch-timeout': { type: 'string', default: '30' },
+  'launch-timeout': { type: 'string', default: '90' },
   'launch-attempts': { type: 'string', default: '3' },
   retries: { type: 'string', default: '2' },
   timeout: { type: 'string' },
