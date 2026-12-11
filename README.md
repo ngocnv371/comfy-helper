@@ -6,9 +6,9 @@ went wrong. If ComfyUI is not already running at `http://127.0.0.1:8188`, the to
 
 | Script | What it does | Model |
 |---|---|---|
-| `comfy-image.mjs` | Text to image, optionally with a transparent background (`--transparent`) | Z-Image Turbo (+ BiRefNet) |
-| `comfy-icon.mjs` | `comfy-image.mjs` forced to a square with a **transparent background** | Z-Image Turbo + BiRefNet |
-| `comfy-cutout.mjs` | Remove the background from an existing image, giving an RGBA PNG | BiRefNet |
+| `comfy-image.mjs` | Text to image, optionally with a transparent background (`--transparent`) | Z-Image Turbo (+ BiRefNet-v2) |
+| `comfy-icon.mjs` | `comfy-image.mjs` forced to a square with a **transparent background** | Z-Image Turbo + BiRefNet-v2 |
+| `comfy-cutout.mjs` | Remove the background from an existing image, giving an RGBA PNG | BiRefNet-v2 |
 | `comfy-edit.mjs` | Edit from one or more reference images | FLUX 3 Image Klein (FLUX.2 Klein via `--model`) |
 | `comfy-music.mjs` | Text (plus optional lyrics) to music | ACE-Step 1.5 turbo |
 | `comfy-tts.mjs` | Text to speech in a voice cloned from a short clip, as Ogg Vorbis by default | Qwen3-TTS 1.7B Base |
@@ -97,6 +97,14 @@ is passed through to `comfy-image.mjs`.
 `comfy-cutout.mjs --image pose.png --out pose-cutout.png` does the same background removal on an
 image that already exists, such as a `comfy-edit.mjs` result. It takes its nodes from
 `comfy-zimage.json`, so it cuts out exactly as `--transparent` does.
+
+The model is BiRefNet-v2 DIS5K (`birefnet_v2_dis5k_bf16.safetensors` from
+[Comfy-Org/BiRefNet-v2](https://huggingface.co/Comfy-Org/BiRefNet-v2), in
+`models/background_removal/`; it needs ComfyUI from 2026-12-06 or later). On test images it ran
+as fast as BiRefNet v1 and cut out better: v1 punched holes in a pale cape on a light background,
+and v2 kept thin spokes and loose hair strands cleaner. v2 is under Meta's DINOv3 license, not
+MIT like v1. To go back to v1, set `bg_removal_name` in `comfy-zimage.json` to
+`birefnet.safetensors`.
 
 ## 3D models: keep textures small
 

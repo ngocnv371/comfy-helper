@@ -127,7 +127,7 @@
   },
   "22:14": {
     "inputs": {
-      "bg_removal_name": "birefnet.safetensors"
+      "bg_removal_name": "birefnet_v2_dis5k_bf16.safetensors"
     },
     "class_type": "LoadBackgroundRemovalModel",
     "_meta": {
