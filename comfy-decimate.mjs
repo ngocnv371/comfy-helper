@@ -15,7 +15,9 @@
  *
  * ComfyUI's glTF loader refuses meshopt compression and mesh quantization (what Tripo and
  * gltfpack write), so such GLBs are unpacked here first (glb-unpack.mjs). Draco is not handled.
- * Only the first material's textures are used: ComfyUI merges every mesh into one.
+ * ComfyUI merges every mesh into one and keeps only the first material, so a model with several
+ * materials (Tripo splits models into dozens of parts) has them merged into one atlas first
+ * (glb-atlas.mjs, using ImageMagick).
  *
  * Usage: node comfy-decimate.mjs --model robot.glb [--faces 12000] [--texture 1024] [options]
  * Run with --help for every option.
@@ -40,6 +42,7 @@ import {
   runCli,
   timestampedFile,
 } from './comfy-common.mjs'
+import { atlasGlb } from './glb-atlas.mjs'
 import { parseGlb, unpackGlb } from './glb-unpack.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -72,6 +75,8 @@ Usage:
 Options:
   --model <path>      The source GLB. Required. Meshopt-compressed / quantized GLBs (Tripo,
                       gltfpack) are unpacked first; Draco-compressed ones are refused.
+                      Several materials are merged into one texture atlas first (needs
+                      ImageMagick's magick on PATH).
   --out <path>        Where to write the GLB. Default output/<name>-<faces>-<timestamp>.glb next
                       to this script.
   --faces <n>         Target triangle count. Default ${DEFAULT_FACES}. A model already at or below it is
@@ -87,6 +92,7 @@ Output (stdout, one JSON line):
   success: {"ok":true,"path":"<absolute glb path>","bytes":1234567,"triangles":11986,
             "sourceTriangles":1897668,"textures":[{"mimeType":"image/png","bytes":123456}],
             "faces":12000,"texture":1024,"ao":true,"baked":true,"unpacked":true,
+            "mergedMaterials":32,
             "model":"<abs path>","promptId":"...","seconds":240.1,"launched":false,"attempts":1}
   "baked" is false when the source had no colour to carry over (geometry only).
   failure: {"ok":false,"error":"<message>","code":<exit code>}
@@ -127,13 +133,19 @@ function describeGlb(bytes) {
   }
 }
 
-/** The GLB to upload (unpacked when needed), named by content so repeats reuse the upload. */
+/**
+ * The GLB to upload, named by content so repeats reuse the upload: unpacked when compressed, and
+ * with its materials merged into one atlas when it has several.
+ */
 function readModel(raw) {
   if (!raw) throw new CliError('a model is required: --model <file.glb>', EXIT.usage)
   const path = resolve(raw)
   if (!existsSync(path) || !statSync(path).isFile()) throw new CliError(`model not found: ${path}`, EXIT.usage)
   if (extname(path).toLowerCase() !== '.glb') throw new CliError(`model must be a .glb: ${path}`, EXIT.usage)
   const original = readFileSync(path)
+  if (original.subarray(0, 18).toString('latin1') === 'Kaydara FBX Binary') {
+    throw new CliError(`${path} is an FBX file named .glb; convert it to GLB first (e.g. Blender)`, EXIT.usage)
+  }
   const info = describeGlb(original)
   if (!info) throw new CliError(`not a readable GLB: ${path}`, EXIT.usage)
   if (info.draco) throw new CliError(`Draco-compressed GLBs are not supported: ${path}`, EXIT.usage)
@@ -149,11 +161,27 @@ function readModel(raw) {
   } catch (error) {
     throw new CliError(`cannot unpack ${path}: ${error.message}`, EXIT.usage)
   }
+  let atlas = null
+  try {
+    atlas = atlasGlb(bytes)
+  } catch (error) {
+    throw new CliError(`cannot merge the materials of ${path}: ${error.message}`, EXIT.failed)
+  }
+  if (atlas) bytes = atlas.bytes
+  const merged = atlas !== null || unpacked
   const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16)
-  // Upload from a file: the client posts files, and an unpacked model exists only in memory.
-  const uploadPath = unpacked ? join(tmpdir(), `comfy-decimate-${hash}.glb`) : path
-  if (unpacked) writeFileSync(uploadPath, bytes)
-  return { path, uploadPath, uploadName: `${hash}.glb`, info, unpacked }
+  // Upload from a file: the client posts files, and a rewritten model exists only in memory.
+  const uploadPath = merged ? join(tmpdir(), `comfy-decimate-${hash}.glb`) : path
+  if (merged) writeFileSync(uploadPath, bytes)
+  return {
+    path,
+    uploadPath,
+    temporary: merged,
+    uploadName: `${hash}.glb`,
+    info: atlas ? describeGlb(bytes) : info,
+    unpacked,
+    atlas,
+  }
 }
 
 // --- workflow -------------------------------------------------------------------------
@@ -292,7 +320,7 @@ async function main() {
   const model = readModel(values.model)
   const { info } = model
   if (model.unpacked) log(`unpacked meshopt / quantized data (${info.triangles} triangles)`)
-  if (info.materials > 1) log(`warning: ${info.materials} materials; only the first one's textures are kept`)
+  if (model.atlas) log(`merged ${model.atlas.materials} materials into one ${model.atlas.columns}x${model.atlas.rows} atlas (${model.atlas.cell}px cells)`)
   const bake = info.baseColor || info.vertexColors
   if (!bake) log('no base colour texture or vertex colours: saving geometry only')
   const metallicRoughness = bake && info.metallicRoughness
@@ -316,7 +344,7 @@ async function main() {
       output: { key: '3d', kind: '3D model', isValid: isGlb, format: 'a GLB' },
     })
   } finally {
-    if (model.unpacked) rmSync(model.uploadPath, { force: true })
+    if (model.temporary) rmSync(model.uploadPath, { force: true })
   }
   const glb = describeGlb(readFileSync(result.path))
   finish(
@@ -332,6 +360,7 @@ async function main() {
       ao: bake && ao,
       baked: bake,
       unpacked: model.unpacked,
+      mergedMaterials: model.atlas?.materials ?? 0,
       model: model.path,
       ...result,
     },

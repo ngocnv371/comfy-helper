@@ -135,7 +135,12 @@ texture comes back as geometry only.
 
 ComfyUI cannot read meshopt-compressed or quantized GLBs, which Tripo and gltfpack write. The
 tool unpacks them first with `glb-unpack.mjs`, which needs no dependencies. Draco-compressed
-GLBs are refused. Only the first material's textures are kept.
+GLBs are refused, and so is an FBX file that was given a `.glb` name.
+
+ComfyUI also keeps only the first material. Tripo often splits a model into dozens of parts, each
+with its own textures. Without a fix, every part would be painted with part 0's texture. So
+`glb-atlas.mjs` first merges the materials into one grid atlas and moves each part's UVs into its
+cell. This needs ImageMagick (`magick` on PATH).
 
 Most of the time goes into rendering the views. A 1.9M-triangle model took about 5.5 minutes at
 the default `--texture 1024`.

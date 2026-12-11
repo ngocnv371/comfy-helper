@@ -434,6 +434,20 @@ export function unpackGlb(bytes) {
     accessor.max = max
   }
 
+  for (const key of ['extensionsUsed', 'extensionsRequired']) {
+    if (!json[key]) continue
+    json[key] = json[key].filter((name) => !UNPACKED_EXTENSIONS.includes(name))
+    if (!json[key].length) delete json[key]
+  }
+  return rebuildGlb(json, views)
+}
+
+/**
+ * A GLB from `json` and `views` (the bytes of each json.bufferViews entry, by index): views
+ * nothing points at are dropped, the rest packed 4-byte aligned into one BIN buffer. Meshopt
+ * extension data on the views is removed; their bytes must already be decoded. Mutates `json`.
+ */
+export function rebuildGlb(json, views) {
   // Keep only views something still points at, packed 4-byte aligned into buffer 0.
   const referenced = new Set()
   const mark = (index) => index !== undefined && referenced.add(index)
@@ -475,10 +489,5 @@ export function unpackGlb(bytes) {
   }
   json.bufferViews = newViews
   json.buffers = [{ byteLength: offset }]
-  for (const key of ['extensionsUsed', 'extensionsRequired']) {
-    if (!json[key]) continue
-    json[key] = json[key].filter((name) => !UNPACKED_EXTENSIONS.includes(name))
-    if (!json[key].length) delete json[key]
-  }
   return writeGlb(json, Buffer.concat(parts.map((part) => Buffer.from(part.buffer, part.byteOffset, part.byteLength))))
 }
