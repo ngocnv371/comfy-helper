@@ -16,6 +16,7 @@ went wrong. If ComfyUI is not already running at `http://127.0.0.1:8188`, the to
 | `comfy-voice-import.mjs` | Find recorded voices in a CC0 dataset of LibriVox character readings, clean them up and save them in `voices/` (no ComfyUI needed) | ffmpeg |
 | `comfy-voices.mjs` | List the voices in `voices/` as JSON, for other services to discover (no ComfyUI needed) | — |
 | `comfy-3d.mjs` | Image to a textured, game-ready GLB | Pixal3D or TRELLIS.2 |
+| `comfy-decimate.mjs` | Cut a GLB down to a target triangle count (default 12k) and re-bake its textures | ComfyUI mesh nodes |
 
 Run any of them with `--help` to see every option.
 
@@ -116,6 +117,28 @@ Texture size, not face count, decides how big the file is. A 9k-face mesh takes 
 At 4096 the textures add about 11 MB, while at 1024 they add about 2 MB (half of that is the
 normal map), and 512 cuts that by about four times again. Raise `--texture` only for a model
 that will be seen close up.
+
+## Decimating a GLB
+
+`comfy-decimate.mjs` takes any GLB, for example one from Tripo or `comfy-3d`, and reduces it to
+`--faces` triangles (default 12000):
+
+```bash
+node comfy-decimate.mjs --model "mecha robot.glb" --faces 12000 --out D:/tmp/mecha-12k.glb
+```
+
+Decimation throws away the UVs, so the low-poly is unwrapped again and its textures re-baked from
+the original. Base colour, metallic and roughness are rendered from 20 views around the model and
+projected back. The normal map and ambient occlusion are baked from the original's geometry, so
+the lost detail still shades. Skip the occlusion bake with `--no-ao`. A model with no colour
+texture comes back as geometry only.
+
+ComfyUI cannot read meshopt-compressed or quantized GLBs, which Tripo and gltfpack write. The
+tool unpacks them first with `glb-unpack.mjs`, which needs no dependencies. Draco-compressed
+GLBs are refused. Only the first material's textures are kept.
+
+Most of the time goes into rendering the views. A 1.9M-triangle model took about 5.5 minutes at
+the default `--texture 1024`.
 
 ## Music: tags drive the sound
 
