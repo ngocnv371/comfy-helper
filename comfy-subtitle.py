@@ -5,7 +5,7 @@ stderr; stdout gets one JSON object with the language, the duration and every wo
 
 The whisper.cpp server (ROCm build) transcribes on the GPU. Its verbose_json response has per-word
 timestamps; the leading-space word text is kept so subtitle-cues.mjs can glue words back together.
-Word timing is cleaned with ffmpeg silencedetect — the same fix faster-whisper's VAD used to give.
+Word timing is cleaned with ffmpeg silencedetect, which fixes words timed into pauses.
 """
 import json
 import os
