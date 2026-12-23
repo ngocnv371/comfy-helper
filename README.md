@@ -15,6 +15,7 @@ went wrong. If ComfyUI is not already running at `http://127.0.0.1:8188`, the to
 | `comfy-voice-design.mjs` | Invent a voice from a written description and save it in `voices/` for `comfy-tts` | Qwen3-TTS 1.7B VoiceDesign |
 | `comfy-voice-import.mjs` | Find recorded voices in a CC0 dataset of LibriVox character readings, clean them up and save them in `voices/` (no ComfyUI needed) | ffmpeg |
 | `comfy-voices.mjs` | List the voices in `voices/` as JSON, for other services to discover (no ComfyUI needed) | — |
+| `comfy-subtitle.mjs` | Transcribe speech in an audio or video file into SRT or WebVTT subtitles (no ComfyUI needed) | Whisper large-v3 |
 | `comfy-3d.mjs` | Image to a textured, game-ready GLB | Pixal3D or TRELLIS.2 |
 | `comfy-decimate.mjs` | Cut a GLB down to a target triangle count (default 12k) and re-bake its textures | ComfyUI mesh nodes |
 
@@ -288,6 +289,31 @@ node comfy-voices.mjs --designed           # only designed voices
 node comfy-voices.mjs --recorded           # only recorded (imported) voices
 node comfy-voices.mjs --name princess_shy  # one voice; exit 2 if it does not exist
 ```
+
+## Subtitles from audio
+
+`comfy-subtitle.mjs` transcribes an audio or video file and writes the subtitles next to it:
+
+```bash
+node comfy-subtitle.mjs --audio talk.mp3                       # talk.srt
+node comfy-subtitle.mjs --audio clip.mp4 --out subs/clip.vtt --language en
+```
+
+The spoken language is detected unless `--language` names it. `--hint "Valeretti, Pixal3D"` helps
+with the spelling of names. Cues break at sentences, pauses and commas, with at most two lines of
+42 characters (`--max-chars`, `--max-lines`). An existing subtitle file is only replaced with
+`--force`, so hand corrections are safe.
+
+- **Setup.** It needs `uv` on PATH, which installs `faster-whisper` in its own environment on the
+  first run. Models come from the Hugging Face cache (`HF_HOME`) and are downloaded there if missing.
+- **It runs on the CPU**, because faster-whisper has no AMD GPU support. That leaves the VRAM to
+  ComfyUI, but large-v3 is slow: a 47-second clip took 78 seconds on the i5-11400. A smaller
+  `--model` such as `base` is faster and makes more mistakes.
+- **Two languages in one file.** Name the main one with `--language`, and put words of the other in
+  `--hint`. In a Vietnamese lesson teaching English, "Vietnamese" came out as "VIẾT-NÂMÌS" until
+  the hint listed it.
+- **Check the text.** Whisper mishears strong accents and invented names, and tends to correct
+  dialect ("I sees" became "I seize").
 
 ## Other prompts
 
