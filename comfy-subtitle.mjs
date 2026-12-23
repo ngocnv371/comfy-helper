@@ -3,9 +3,10 @@
  * comfy-subtitle — transcribe the speech in an audio or video file into an SRT or WebVTT subtitle
  * file, for agents: same io contract as the other comfy-* tools. Never touches ComfyUI.
  *
- * Whisper runs on the CPU through faster-whisper (comfy-subtitle.py, started with uv, which sets up
- * its Python packages on first use). faster-whisper has no AMD GPU support, and staying off the GPU
- * leaves the VRAM to ComfyUI. subtitle-cues.mjs turns the timed words into readable cues.
+ * Speech recognition runs on a local whisper.cpp server (ROCm build, on the AMD GPU) through
+ * comfy-subtitle.py, a stdlib-only worker that POSTs the file to the server's /inference endpoint.
+ * The server is launched on first use if it is not answering, and stays off the CPU so the CPU
+ * stays free. subtitle-cues.mjs turns the timed words into readable cues.
  *
  * Usage: node comfy-subtitle.mjs --audio talk.mp3 [--out talk.srt]
  * Run with --help for every option.
@@ -22,8 +23,15 @@ import { FORMATS, buildCues } from './subtitle-cues.mjs'
 const here = dirname(fileURLToPath(import.meta.url))
 const WORKER = join(here, 'comfy-subtitle.py')
 const DEFAULT_MODEL = 'large-v3'
+const WHISPER_URL = process.env.COMFY_WHISPER_URL || 'http://127.0.0.1:8080'
+const WHISPER_BIN =
+  process.env.COMFY_WHISPER_BIN ||
+  'D:/installed/Unsloth/studio/whisper.cpp/build/bin/Release/whisper-server.exe'
+const WHISPER_MODEL =
+  process.env.COMFY_WHISPER_MODEL || 'D:/dev/vi-en-lang-channel/models/ggml-large-v3-q5_0.bin'
+const SERVER_START_SECONDS = 30
 
-const HELP = `comfy-subtitle — transcribe speech in an audio or video file into a subtitle file (Whisper, on the CPU).
+const HELP = `comfy-subtitle — transcribe speech in an audio or video file into a subtitle file (Whisper, on the GPU).
 
 Usage:
   node comfy-subtitle.mjs --audio talk.mp3                      # writes talk.srt next to it
@@ -34,28 +42,25 @@ Options:
   --out <path>        Subtitle file to write. Default: the input's name with .srt (or .vtt).
   --format <f>        srt or vtt. Default: the extension of --out, else srt.
   --force             Replace the subtitle file if it exists.
-  --language <code>   Spoken language, e.g. en, vi, ja. Default: detected from the start of the file.
-  --hint <text>       Names and terms that occur, spelled as they should appear, including words of
-                      a second language.
-  --model <name>      Whisper model: tiny, base, small, medium, large-v3, large-v3-turbo,
-                      distil-medium.en, ..., or a folder with a faster-whisper model.
-                      Default ${DEFAULT_MODEL}.
+  --language <code>   Spoken language, e.g. en, vi, ja. Default: auto-detected by the server.
   --max-chars <n>     Longest line, default 42. Chinese, Japanese and Korean characters count as 2.
   --max-lines <n>     Most lines per subtitle, default 2.
-  --no-vad            Do not skip parts without speech first. Try it if singing or quiet speech is missed.
+  --no-vad            Skip the silence-based word-timing cleanup.
   --quiet             No progress logs on stderr.
   --help              Show this message.
 
 Output (stdout, one JSON line):
-  success: {"ok":true,"path":"<file>","format":"srt","cues":42,"language":"en",
-            "languageProbability":0.99,"duration":183.2,"model":"${DEFAULT_MODEL}","seconds":61.3}
-  failure: {"ok":false,"error":"<message>","code":<exit code>}
+  success: {\"ok\":true,\"path\":\"<file>\",\"format\":\"srt\",\"cues\":42,\"language\":\"en\",
+            \"languageProbability\":0.99,\"duration\":183.2,\"model\":\"${DEFAULT_MODEL}\",\"seconds\":61.3}
+  failure: {\"ok\":false,\"error\":\"<message>\",\"code\":<exit code>}
 
-Needs uv on PATH. The first run downloads the Python packages, and each model on its first use
-(large-v3 is about 3 GB) into the Hugging Face cache (HF_HOME).
-Set COMFY_SUBTITLE_PYTHON to a python.exe that has faster-whisper to use that instead of uv.
+Speech recognition runs on a whisper.cpp server (ROCm build, on the AMD GPU), launched on first
+use if it is not answering. Point it elsewhere with COMFY_WHISPER_URL; set COMFY_WHISPER_BIN and
+COMFY_WHISPER_MODEL to the server binary and a ggml model. The model lives on the server, so it is
+chosen at launch, not per call. Needs python and ffmpeg on PATH.
 
-Exit codes: 0 ok, 1 transcription failed or no speech found, 2 bad arguments, 3 uv or Python not found.`
+Exit codes: 0 ok, 1 transcription failed or no speech found, 2 bad arguments, 3 python or the
+whisper server could not be started.`
 
 function parseCli() {
   try {
@@ -66,8 +71,6 @@ function parseCli() {
         format: { type: 'string' },
         force: { type: 'boolean', default: false },
         language: { type: 'string' },
-        hint: { type: 'string' },
-        model: { type: 'string', default: DEFAULT_MODEL },
         'max-chars': { type: 'string', default: '42' },
         'max-lines': { type: 'string', default: '2' },
         'no-vad': { type: 'boolean', default: false },
@@ -91,12 +94,43 @@ function outputFor(audio, values) {
   return { path, format }
 }
 
+async function serverUp() {
+  try {
+    const response = await fetch(`${WHISPER_URL}/health`)
+    return response.ok
+  } catch {
+    return false
+  }
+}
+
+/** Launches the whisper.cpp server when it is not answering, then waits for /health. */
+async function ensureServer() {
+  if (await serverUp()) return
+  const port = new URL(WHISPER_URL).port || '8080'
+  const threads = String(Math.max(1, Math.floor(availableParallelism() / 2)))
+  log(`starting the whisper server (${WHISPER_MODEL}) ...`)
+  const child = spawn(
+    WHISPER_BIN,
+    ['-m', WHISPER_MODEL, '-l', 'auto', '--port', port, '--convert', '-t', threads],
+    { detached: true, stdio: 'ignore', windowsHide: true },
+  )
+  child.unref()
+  const deadline = Date.now() + SERVER_START_SECONDS * 1000
+  while (Date.now() < deadline) {
+    if (await serverUp()) {
+      log('whisper server is up')
+      return
+    }
+    await new Promise((resolvePromise) => setTimeout(resolvePromise, 500))
+  }
+  throw new CliError(`the whisper server did not start at ${WHISPER_URL} (${WHISPER_BIN})`, EXIT.unavailable)
+}
+
 /** Runs comfy-subtitle.py with these options and returns its JSON result. */
 function transcribe(options) {
-  const python = process.env.COMFY_SUBTITLE_PYTHON
-  const [command, args] = python ? [python, [WORKER]] : ['uv', ['run', '--quiet', '--script', WORKER]]
+  const python = process.env.COMFY_SUBTITLE_PYTHON || 'python'
   return new Promise((resolvePromise, reject) => {
-    const child = spawn(command, args, { windowsHide: true, env: { ...process.env, PYTHONUTF8: '1' } })
+    const child = spawn(python, [WORKER], { windowsHide: true, env: { ...process.env, PYTHONUTF8: '1' } })
     const stdout = []
     let pending = ''
     let lastLine = ''
@@ -112,7 +146,9 @@ function transcribe(options) {
       lines.forEach(report)
     })
     child.on('error', (error) => {
-      const missing = python ? `COMFY_SUBTITLE_PYTHON (${python}) could not be started` : 'uv is needed on PATH (https://docs.astral.sh/uv/)'
+      const missing = python === 'python'
+        ? 'python is needed on PATH'
+        : `COMFY_SUBTITLE_PYTHON (${python}) could not be started`
       reject(new CliError(`${missing}: ${error.message}`, EXIT.unavailable))
     })
     child.on('close', (code) => {
@@ -143,15 +179,14 @@ async function main() {
   const maxLines = intOption('--max-lines', values['max-lines'], 1)
   const { path, format } = outputFor(audio, values)
 
+  await ensureServer()
+
   const startedAt = Date.now()
   const result = await transcribe({
     audio,
-    model: values.model,
+    url: WHISPER_URL,
     language: values.language ?? null,
-    hint: values.hint ?? null,
     vad: !values['no-vad'],
-    // Physical cores: Whisper gains nothing from the second thread of each.
-    threads: Math.max(1, Math.floor(availableParallelism() / 2)),
   })
   const cues = buildCues(result.words, { maxChars, maxLines })
   if (!cues.length) throw new CliError(`no speech found in ${audio}${values['no-vad'] ? '' : ' (try --no-vad)'}`, EXIT.failed)
@@ -169,7 +204,7 @@ async function main() {
       language: result.language,
       languageProbability: result.languageProbability,
       duration: result.duration,
-      model: values.model,
+      model: DEFAULT_MODEL,
       seconds,
     },
     EXIT.ok,

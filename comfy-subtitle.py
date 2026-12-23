@@ -1,58 +1,72 @@
-# /// script
-# requires-python = ">=3.10,<3.14"
-# dependencies = ["faster-whisper==1.2.1", "ctranslate2==4.7.1", "av==17.0.0"]
-# ///
-# av is pinned because newer PyAV dropped the metadata_errors argument that faster-whisper 1.2.1 passes.
-"""Speech recognition for comfy-subtitle.mjs, which runs it through uv: not meant to be called by hand.
+"""Speech recognition for comfy-subtitle.mjs — drives a whisper.cpp server over HTTP.
 
-Reads one JSON object of options on stdin. Progress goes to stderr; stdout gets one JSON object with
-the language, the duration and every word with its times.
+Not meant to be called by hand. Reads one JSON object of options on stdin; progress goes to
+stderr; stdout gets one JSON object with the language, the duration and every word with its times.
+
+The whisper.cpp server (ROCm build) transcribes on the GPU. Its verbose_json response has per-word
+timestamps; the leading-space word text is kept so subtitle-cues.mjs can glue words back together.
+Word timing is cleaned with ffmpeg silencedetect — the same fix faster-whisper's VAD used to give.
 """
 import json
 import os
+import subprocess
 import sys
+import urllib.request
+import uuid
 
-os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+DEFAULT_URL = "http://127.0.0.1:8080"
 
-from faster_whisper import WhisperModel  # noqa: E402
-from faster_whisper.audio import decode_audio  # noqa: E402
-from faster_whisper.utils import download_model  # noqa: E402
-from faster_whisper.vad import VadOptions, get_speech_timestamps  # noqa: E402
-from huggingface_hub.constants import HF_HUB_CACHE  # noqa: E402
-from huggingface_hub.errors import LocalEntryNotFoundError  # noqa: E402
-
-
-SAMPLE_RATE = 16000
+_LANG = {
+    "english": "en", "vietnamese": "vi", "japanese": "ja", "chinese": "zh",
+    "korean": "ko", "french": "fr", "german": "de", "spanish": "es",
+    "portuguese": "pt", "russian": "ru", "italian": "it", "dutch": "nl",
+    "polish": "pl", "turkish": "tr", "arabic": "ar", "hindi": "hi",
+    "thai": "th", "indonesian": "id", "malay": "ms", "czech": "cs",
+    "swedish": "sv", "finnish": "fi", "danish": "da", "norwegian": "no",
+    "hungarian": "hu", "greek": "el", "hebrew": "he", "ukrainian": "uk",
+    "romanian": "ro", "bulgarian": "bg", "croatian": "hr", "serbian": "sr",
+    "slovak": "sk", "slovenian": "sl", "estonian": "et", "latvian": "lv",
+    "lithuanian": "lt",
+}
 
 
 def log(message):
     print(message, file=sys.stderr, flush=True)
 
 
-def find_model(name):
-    """A model folder, else the copy in the Hugging Face cache, else a download into that cache."""
-    if os.path.isdir(name):
-        return name
-    try:
-        path = download_model(name, local_files_only=True)
-        # An interrupted download can leave a snapshot without its weights.
-        if os.path.isfile(os.path.join(path, "model.bin")):
-            return path
-    except LocalEntryNotFoundError:
-        pass
-    log(f"downloading the Whisper model {name} into {HF_HUB_CACHE} (first use only)")
-    return download_model(name)
-
-
-def speech_stretches(audio):
-    """(start, end) in seconds of each stretch of speech, cut at pauses of half a second."""
-    found = get_speech_timestamps(audio, VadOptions(min_silence_duration_ms=500, speech_pad_ms=200))
-    return [(s["start"] / SAMPLE_RATE, s["end"] / SAMPLE_RATE) for s in found]
+def speech_stretches(audio_path):
+    """(start, end) seconds of each stretch of speech, cut at pauses of half a second."""
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=nw=1:nk=1", audio_path],
+        capture_output=True, text=True)
+    duration = float(probe.stdout.strip())
+    ffmpeg = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", audio_path,
+         "-af", "silencedetect=noise=-35dB:d=0.5", "-f", "null", "-"],
+        capture_output=True, text=True)
+    bounds = []
+    for line in ffmpeg.stderr.splitlines():
+        if "silence_start:" in line:
+            bounds.append(float(line.split("silence_start:")[1].split()[0]))
+        elif "silence_end:" in line:
+            bounds.append(float(line.split("silence_end:")[1].split()[0]))
+    stretches = []
+    position = 0.0
+    for index in range(0, len(bounds), 2):
+        start = bounds[index]
+        if start > position:
+            stretches.append((position, start))
+        position = bounds[index + 1] if index + 1 < len(bounds) else start
+    if position < duration:
+        stretches.append((position, duration))
+    return stretches
 
 
 def leave_silence(words, stretches):
-    """Whisper often times the first word after a pause into the pause, next to the phrase before it.
-    A word that lies mostly in silence moves to where speech starts again, if that is before the next word ends."""
+    """Whisper often times the first word after a pause into the pause, next to the phrase before
+    it. A word that lies mostly in silence moves to where speech starts again, if that is before
+    the next word ends."""
     for index, word in enumerate(words):
         start, end = word["start"], word["end"]
         spoken = sum(max(0, min(end, b) - max(start, a)) for a, b in stretches)
@@ -69,37 +83,62 @@ def leave_silence(words, stretches):
             word["end"] = min(word["end"], following["start"])
 
 
+def transcribe(options):
+    url = options.get("url") or os.environ.get("COMFY_WHISPER_URL") or DEFAULT_URL
+    boundary = uuid.uuid4().hex
+    with open(options["audio"], "rb") as handle:
+        data = handle.read()
+    name = os.path.basename(options["audio"])
+    fields = [
+        (
+            f"--{boundary}\r\n"
+            f'Content-Disposition: form-data; name="file"; filename="{name}"\r\n'
+            "Content-Type: application/octet-stream\r\n\r\n"
+        ).encode() + data,
+        (
+            f"\r\n--{boundary}\r\n"
+            'Content-Disposition: form-data; name="response_format"\r\n\r\n'
+            "verbose_json\r\n"
+        ).encode(),
+        (
+            f"--{boundary}\r\n"
+            'Content-Disposition: form-data; name="language"\r\n\r\n'
+            f"{options.get('language') or 'auto'}\r\n"
+        ).encode(),
+        f"--{boundary}--\r\n".encode(),
+    ]
+    request = urllib.request.Request(
+        url + "/inference", data=b"".join(fields),
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    with urllib.request.urlopen(request, timeout=3600) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
 def main():
     options = json.loads(sys.stdin.buffer.read().decode("utf-8"))
-    audio = decode_audio(options["audio"], sampling_rate=SAMPLE_RATE)
-    path = find_model(options["model"])
-    log(f"loading {options['model']}")
-    model = WhisperModel(path, device="cpu", compute_type="int8", cpu_threads=options["threads"])
-    segments, info = model.transcribe(
-        audio,
-        language=options["language"],
-        # Unlike initial_prompt, which only reaches the first 30 seconds.
-        hotwords=options["hint"],
-        vad_filter=options["vad"],
-        word_timestamps=True,
-        # Feeding earlier text back in makes Whisper repeat itself on long files.
-        condition_on_previous_text=False,
-    )
-    log(f"language {info.language} ({info.language_probability:.0%}), {info.duration:.1f}s of audio")
+    log(f"transcribing {os.path.basename(options['audio'])} on the whisper server")
+    response = transcribe(options)
+    segments = response.get("segments") or []
     words = []
-    reported = 0
     for segment in segments:
-        words += [{"text": w.word, "start": float(w.start), "end": float(w.end)} for w in segment.words or []]
-        percent = int(100 * segment.end / info.duration) if info.duration else 100
-        if percent >= reported + 10:
-            reported = percent
-            log(f"{min(percent, 100)}%")
-    if options["vad"]:
-        leave_silence(words, speech_stretches(audio))
+        for word in segment.get("words") or []:
+            words.append({
+                "text": word["word"],
+                "start": float(word["start"]),
+                "end": float(word["end"]),
+            })
+    if not words:
+        log("error: no speech found")
+        sys.exit(1)
+    detected = response.get("detected_language") or response.get("language")
+    language = _LANG.get(detected, detected or "en")
+    log(f"language {language}, {response.get('duration', 0):.1f}s of audio, {len(words)} words")
+    if options.get("vad"):
+        leave_silence(words, speech_stretches(options["audio"]))
     result = {
-        "language": info.language,
-        "languageProbability": round(float(info.language_probability), 3),
-        "duration": round(float(info.duration), 3),
+        "language": language,
+        "languageProbability": round(float(response.get("detected_language_probability", 0.0)), 3),
+        "duration": round(float(response.get("duration", 0.0)), 3),
         "words": words,
     }
     sys.stdout.buffer.write(json.dumps(result).encode("ascii"))

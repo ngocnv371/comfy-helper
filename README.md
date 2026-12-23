@@ -299,19 +299,18 @@ node comfy-subtitle.mjs --audio talk.mp3                       # talk.srt
 node comfy-subtitle.mjs --audio clip.mp4 --out subs/clip.vtt --language en
 ```
 
-The spoken language is detected unless `--language` names it. `--hint "Valeretti, Pixal3D"` helps
-with the spelling of names. Cues break at sentences, pauses and commas, with at most two lines of
-42 characters (`--max-chars`, `--max-lines`). An existing subtitle file is only replaced with
-`--force`, so hand corrections are safe.
+The spoken language is detected unless `--language` names it. Cues break at sentences, pauses
+and commas, with at most two lines of 42 characters (`--max-chars`, `--max-lines`). An existing
+subtitle file is only replaced with `--force`, so hand corrections are safe.
 
-- **Setup.** It needs `uv` on PATH, which installs `faster-whisper` in its own environment on the
-  first run. Models come from the Hugging Face cache (`HF_HOME`) and are downloaded there if missing.
-- **It runs on the CPU**, because faster-whisper has no AMD GPU support. That leaves the VRAM to
-  ComfyUI, but large-v3 is slow: a 47-second clip took 78 seconds on the i5-11400. A smaller
-  `--model` such as `base` is faster and makes more mistakes.
-- **Two languages in one file.** Name the main one with `--language`, and put words of the other in
-  `--hint`. In a Vietnamese lesson teaching English, "Vietnamese" came out as "VIẾT-NÂMÌS" until
-  the hint listed it.
+- **Setup.** Speech recognition runs on a local whisper.cpp server (ROCm build) on the AMD GPU.
+  The tool launches it on first use. Point it elsewhere with `COMFY_WHISPER_URL`, and set
+  `COMFY_WHISPER_BIN` / `COMFY_WHISPER_MODEL` to the server binary and a ggml model. The model
+  lives on the server (default `ggml-large-v3-q5_0`, ~1 GB), so it is chosen at launch, not per
+  call. `python` and `ffmpeg` must be on PATH.
+- **Two languages in one file.** Auto-detect reads the whole file; for a Vietnamese lesson
+  teaching English it has transcribed both languages cleanly, but if one language dominates, pin
+  it with `--language vi` so the other is not swallowed.
 - **Check the text.** Whisper mishears strong accents and invented names, and tends to correct
   dialect ("I sees" became "I seize").
 
